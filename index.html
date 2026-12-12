@@ -1,0 +1,300 @@
+<title>Revenue Recovery Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: owner's dashboard on top, then one real conversation with its behind-the-scenes log, then compliance and the talk track. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #14212b;
+  --muted: #5b6b78;
+  --line: #dde3e9;
+  --accent: #0e6a86;
+  --accent-soft: #e2f0f5;
+  --money: #1d7a4c;
+  --money-soft: #e3f3ea;
+  --warn: #9a5b00;
+  --warn-soft: #fbf0dc;
+  --bubble-in: #e8ecf0;
+  --bubble-out: #0e6a86;
+  --bubble-out-ink: #ffffff;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f171d; --surface: #16222b; --ink: #e6edf2; --muted: #93a4b1; --line: #263642;
+    --accent: #5cc0dc; --accent-soft: #15333f; --money: #5fcf94; --money-soft: #143326;
+    --warn: #f0b860; --warn-soft: #3a2c14; --bubble-in: #22323e; --bubble-out: #1f7e9b; --bubble-out-ink: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f171d; --surface: #16222b; --ink: #e6edf2; --muted: #93a4b1; --line: #263642;
+  --accent: #5cc0dc; --accent-soft: #15333f; --money: #5fcf94; --money-soft: #143326;
+  --warn: #f0b860; --warn-soft: #3a2c14; --bubble-in: #22323e; --bubble-out: #1f7e9b; --bubble-out-ink: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; }
+h2 { font-size: 1.35rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); max-width: 62ch; }
+.section { display: grid; gap: 16px; }
+.section-head { display: grid; gap: 6px; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; }
+.top-left { display: grid; gap: 8px; min-width: 0; }
+.demo-tag { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--warn); background: var(--warn-soft); padding: 4px 10px; border-radius: 999px; width: fit-content; }
+.period { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--surface); }
+
+/* Revenue hero */
+.revenue { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+.revenue-main { display: grid; gap: 6px; min-width: 0; }
+.big { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 7vw, 3.8rem); color: var(--money); line-height: 1; font-variant-numeric: tabular-nums; }
+.revenue-sub { color: var(--muted); }
+.estimate { border-left: 1px dashed var(--line); padding-left: 24px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.estimate .value { font-family: var(--display); font-weight: 700; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 6px; width: fit-content; }
+.chip-est { background: var(--warn-soft); color: var(--warn); }
+.chip-real { background: var(--money-soft); color: var(--money); }
+.chip-ok { background: var(--accent-soft); color: var(--accent); }
+
+/* KPI strip */
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.kpi { background: var(--surface); padding: 16px; display: grid; gap: 4px; align-content: start; }
+.kpi .n { font-family: var(--display); font-weight: 700; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 0.82rem; color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+
+/* Funnel caption */
+.method { background: var(--accent-soft); border-radius: 12px; padding: 16px 18px; display: grid; gap: 6px; }
+.method p { max-width: 80ch; }
+
+/* Cases table */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 640px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+th.num { text-align: right; }
+tr:last-child td { border-bottom: 0; }
+tfoot td { font-weight: 600; background: var(--bg); }
+
+/* Conversation */
+.convo { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.phone { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 18px 14px; display: grid; gap: 10px; }
+.phone-head { text-align: center; display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.phone-head .who { font-weight: 600; }
+.phone-head .num { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.msg { max-width: 85%; padding: 9px 12px; border-radius: 16px; font-size: 0.9rem; line-height: 1.4; }
+.msg.in { background: var(--bubble-in); justify-self: start; border-bottom-left-radius: 4px; }
+.msg.out { background: var(--bubble-out); color: var(--bubble-out-ink); justify-self: end; border-bottom-right-radius: 4px; }
+.event { justify-self: center; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-align: center; }
+.event.booked { color: var(--money); }
+.log { display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 6px; }
+.step { position: relative; padding: 0 0 18px 22px; display: grid; gap: 4px; }
+.step::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); }
+.step.money::before { border-color: var(--money); background: var(--money); }
+.step .t { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.step p { color: var(--muted); font-size: 0.9rem; }
+.step strong { color: var(--ink); }
+
+/* Compliance grid */
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.check { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 4px; align-content: start; }
+.check h3 { font-size: 0.95rem; }
+.check p { color: var(--muted); font-size: 0.86rem; }
+
+/* Talk track */
+.track { display: grid; gap: 12px; counter-reset: s; }
+.beat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; }
+.beat .min { grid-row: span 2; font-family: var(--mono); font-size: 0.78rem; color: var(--accent); padding-top: 3px; }
+.beat .say { font-style: italic; }
+.beat .show { color: var(--muted); font-size: 0.88rem; }
+
+footer { color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 4px; }
+
+@media (max-width: 860px) {
+  .revenue { grid-template-columns: 1fr; }
+  .estimate { border-left: 0; border-top: 1px dashed var(--line); padding-left: 0; padding-top: 18px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .convo { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) { .kpis { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="top-left">
+      <span class="demo-tag">DEMO · fictional business and data</span>
+      <p class="eyebrow">Elevra AI · Revenue Recovery</p>
+      <h1>Demo Cooling Co recovered $11,850 this month</h1>
+      <p class="lede">An AI assistant that texts back every missed call, follows up on idle quotes and books the job on your calendar, inside US texting laws. This is what the owner sees.</p>
+    </div>
+    <div class="period">Nov 1 – Nov 30 · HVAC · Miami, FL</div>
+  </header>
+
+  <!-- Revenue -->
+  <section class="revenue" aria-label="Recovered revenue">
+    <div class="revenue-main">
+      <span class="chip chip-real">REAL · CLOSED JOBS</span>
+      <div class="big">$11,850</div>
+      <p class="revenue-sub">6 jobs closed in your pipeline within 30 days of a conversation our assistant started.</p>
+    </div>
+    <div class="estimate">
+      <span class="chip chip-est">ESTIMATE · NOT ADDED ABOVE</span>
+      <div class="value">$3,600</div>
+      <p class="revenue-sub">8 more booked visits × your $450 average ticket. Moves to "real" when the job is closed.</p>
+    </div>
+  </section>
+
+  <!-- KPIs -->
+  <section class="kpis" aria-label="Monthly numbers">
+    <div class="kpi"><span class="n">47</span><span class="l">Missed calls</span></div>
+    <div class="kpi"><span class="n">44</span><span class="l">Texted back in under 60 s</span><div class="bar"><span style="width:94%"></span></div></div>
+    <div class="kpi"><span class="n">21</span><span class="l">Conversations recovered</span><div class="bar"><span style="width:45%"></span></div></div>
+    <div class="kpi"><span class="n">14</span><span class="l">Appointments booked</span><div class="bar"><span style="width:30%"></span></div></div>
+    <div class="kpi"><span class="n">2</span><span class="l">Opt-outs, all honored instantly</span></div>
+  </section>
+
+  <section class="method">
+    <span class="eyebrow">How we count, in plain sight</span>
+    <p><strong>Recovered</strong> means our assistant started the conversation <strong>and</strong> the job was marked won in your pipeline within 30 days. Revenue is the real value of that job. Bookings without a closed job are shown apart as an estimate and never added to the total. Every number opens into the list of cases behind it.</p>
+  </section>
+
+  <!-- Cases -->
+  <section class="section">
+    <div class="section-head">
+      <p class="eyebrow">Behind the $11,850</p>
+      <h2>Every dollar traces back to a conversation</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Lead</th><th>Started by</th><th>First text</th><th>Job closed</th><th>Service</th><th class="num">Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>(305) 555-0123</td><td>Missed call</td><td>Nov 3</td><td>Nov 5</td><td>AC repair</td><td class="num">$850.00</td></tr>
+          <tr><td>(305) 555-0131</td><td>Missed call</td><td>Nov 6</td><td>Nov 8</td><td>Heating repair</td><td class="num">$1,200.00</td></tr>
+          <tr><td>(305) 555-0142</td><td>Idle quote follow-up</td><td>Nov 9</td><td>Nov 21</td><td>New system</td><td class="num">$4,900.00</td></tr>
+          <tr><td>(305) 555-0157</td><td>Missed call</td><td>Nov 12</td><td>Nov 13</td><td>AC tune-up</td><td class="num">$650.00</td></tr>
+          <tr><td>(305) 555-0164</td><td>Idle quote follow-up</td><td>Nov 15</td><td>Nov 26</td><td>Duct replacement</td><td class="num">$3,400.00</td></tr>
+          <tr><td>(305) 555-0178</td><td>Missed call</td><td>Nov 22</td><td>Nov 24</td><td>AC repair</td><td class="num">$850.00</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td colspan="5">6 closed jobs</td><td class="num">$11,850.00</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- Conversation -->
+  <section class="section">
+    <div class="section-head">
+      <p class="eyebrow">One real conversation</p>
+      <h2>From a missed call to a booked visit</h2>
+      <p class="lede">These are the exact messages the system writes. On the right, what happens behind each one.</p>
+    </div>
+    <div class="convo">
+      <div class="phone" aria-label="Text conversation">
+        <div class="phone-head"><span class="who">Demo Cooling Co</span><span class="num">(305) 555-0190</span></div>
+        <span class="event">Missed call · Tue 2:00:12 PM</span>
+        <div class="msg out">Hi, this is the virtual assistant for Demo Cooling Co. Sorry we missed your call! How can we help? Reply STOP to opt out.</div>
+        <div class="msg in">Hi, I need an AC tune-up</div>
+        <div class="msg out">Demo Cooling Co: Thanks! Is this a repair, maintenance or a new system? And what's the ZIP code?</div>
+        <div class="msg in">Maintenance. 33131. Can you come tomorrow morning?</div>
+        <div class="msg out">We can come out at: 1) Wed, Dec 2, 9:00 AM 2) Wed, Dec 2, 11:00 AM 3) Wed, Dec 2, 2:00 PM. Reply with the number that works best for you.</div>
+        <div class="msg in">am I talking to a robot?</div>
+        <div class="msg out">Yes, I'm the virtual assistant for Demo Cooling Co, an AI. Would you like me to connect you with a person from our team?</div>
+        <div class="msg in">2</div>
+        <div class="msg out">Demo Cooling Co: You're booked for your service visit on Wed, Dec 2, 11:00 AM. Reply HELP for help, STOP to opt out.</div>
+        <span class="event booked">Appointment on the calendar · in the pipeline · on the dashboard</span>
+      </div>
+
+      <div class="log" aria-label="Behind the scenes">
+        <div class="step">
+          <span class="t">2:00:12 PM · CALL MISSED</span>
+          <p><strong>Contact found or created once</strong>, even if the same number calls twice. The call record is kept as proof of contact.</p>
+        </div>
+        <div class="step">
+          <span class="t">2:00:41 PM · FIRST TEXT · 29 s</span>
+          <p><strong>10 of 10 checks passed</strong> before sending: 2 PM in the contact's time zone, no opt-out, texting registration approved, under the daily limits, not a duplicate. One informational text, no offer, from the same number they called.</p>
+        </div>
+        <div class="step">
+          <span class="t">NOTHING ELSE UNTIL THEY REPLY</span>
+          <p>No second text, no sales sequence. The assistant only continues after the person answers.</p>
+        </div>
+        <div class="step">
+          <span class="t">QUALIFY</span>
+          <p><strong>Service and ZIP code</strong> first. An emergency phrase like "smell gas" or "no heat" would skip the AI and alert the team right away.</p>
+        </div>
+        <div class="step">
+          <span class="t">OFFER SLOTS</span>
+          <p><strong>Three open times read from the live calendar</strong>, shown in the customer's local time.</p>
+        </div>
+        <div class="step">
+          <span class="t">"ARE YOU A ROBOT?"</span>
+          <p><strong>It never pretends to be human.</strong> It says it is an AI and offers a person. Any reply that breaks a rule is thrown out and the approved wording is used.</p>
+        </div>
+        <div class="step money">
+          <span class="t">BOOKED</span>
+          <p><strong>Appointment created on the calendar.</strong> When the job is marked won, its value joins the revenue above. Every step is written to an audit log that cannot be edited.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Compliance -->
+  <section class="section">
+    <div class="section-head">
+      <p class="eyebrow">Built for US texting laws</p>
+      <h2>The rules are enforced by the system, not by good intentions</h2>
+      <p class="lede">We follow Florida's rules in every state, because they are the strictest.</p>
+    </div>
+    <div class="checks">
+      <div class="check"><span class="chip chip-ok">QUIET HOURS</span><h3>8 AM to 8 PM, their time</h3><p>A 10 PM missed call gets its text at 8:00 AM the next morning, in the contact's own time zone.</p></div>
+      <div class="check"><span class="chip chip-ok">STOP MEANS STOP</span><h3>Every way of saying it</h3><p>STOP, UNSUBSCRIBE, REVOKE, OPT OUT and plain phrases like "please stop texting me". All messages stop at once.</p></div>
+      <div class="check"><span class="chip chip-ok">CONSENT</span><h3>Written consent for follow-ups</h3><p>No quote follow-up without written consent on file. Without it, nothing is sent and your team gets a task.</p></div>
+      <div class="check"><span class="chip chip-ok">LIMITS</span><h3>3 texts per topic in 24 h</h3><p>Plus daily caps per business and per campaign, so nobody gets flooded.</p></div>
+      <div class="check"><span class="chip chip-ok">REGISTRATION</span><h3>No texting before 10DLC approval</h3><p>If the business's texting registration is not approved, nothing goes out and we are alerted.</p></div>
+      <div class="check"><span class="chip chip-ok">HONEST AI</span><h3>"Virtual assistant", always</h3><p>Introduces itself as an AI, never quotes prices and never offers deals without marketing consent.</p></div>
+    </div>
+  </section>
+
+  <!-- Talk track -->
+  <section class="section">
+    <div class="section-head">
+      <p class="eyebrow">Presenter script · about 5 minutes</p>
+      <h2>How to walk an owner through this page</h2>
+    </div>
+    <div class="track">
+      <div class="beat"><span class="min">0:00</span><p class="say">"How many calls did you miss last month? Each one is a job that probably went to the next contractor on Google."</p><p class="show">Let them answer. Write the number down.</p></div>
+      <div class="beat"><span class="min">0:45</span><p class="say">"This is what an HVAC company like yours sees at the end of the month. $11,850 came back from calls and quotes that were already lost."</p><p class="show">Point at the green number, then at the estimate kept apart.</p></div>
+      <div class="beat"><span class="min">1:30</span><p class="say">"We don't make this number up. Every dollar is a real job, closed in your pipeline, that started with our text. You can open each one."</p><p class="show">Scroll to the table of cases.</p></div>
+      <div class="beat"><span class="min">2:15</span><p class="say">"Here's a real conversation. Missed call at 2 PM, text in 29 seconds, booked on the calendar. And when the customer asks if it's a robot, it tells the truth."</p><p class="show">Read the phone thread top to bottom.</p></div>
+      <div class="beat"><span class="min">3:30</span><p class="say">"Texting in the US has strict laws. Quiet hours, STOP requests, consent. The system enforces them for you, so you grow without lawsuit risk."</p><p class="show">Show the six rule cards.</p></div>
+      <div class="beat"><span class="min">4:15</span><p class="say">"Take your missed calls from last month, times your average ticket. That's what's on the table. Want to see it with your own numbers?"</p><p class="show">Close by booking a setup call.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Demo Cooling Co, the phone numbers (555-01XX), the conversation and every figure on this page are fictional and for demonstration only.</p>
+    <p>The message wording and the rules shown are the ones implemented in the Revenue Recovery module. Not legal advice.</p>
+  </footer>
+
+</div>
